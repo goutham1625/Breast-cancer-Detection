@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breast Cancer Predictor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            padding: 30px;
+            text-align: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .nav-tabs {
+            display: flex;
+            background: #f8f9fa;
+            padding: 0 30px;
+            border-bottom: 2px solid #e9ecef;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 1em;
+            font-weight: 500;
+            color: #6c757d;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .nav-tab.active {
+            color: #4facfe;
+            border-bottom-color: #4facfe;
+            background: rgba(79, 172, 254, 0.1);
+        }
+
+        .nav-tab:hover {
+            color: #4facfe;
+            background: rgba(79, 172, 254, 0.05);
+        }
+
+        .tab-content {
+            display: none;
+            padding: 40px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .input-section h3 {
+            color: #343a40;
+            margin-bottom: 25px;
+            font-size: 1.4em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #495057;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #4facfe;
+            box-shadow: 0 0 0 3px rgba(79, 172, 254, 0.1);
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(79, 172, 254, 0.3);
+        }
+
+        .results-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #e9ecef;
+        }
+
+        .results-section h3 {
+            color: #343a40;
+            margin-bottom: 25px;
+            font-size: 1.4em;
+        }
+
+        .prediction-result {
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+            border: 2px solid;
+            transition: all 0.3s ease;
+        }
+
+        .prediction-result.malignant {
+            background: #fff5f5;
+            border-color: #fed7d7;
+            color: #c53030;
+        }
+
+        .prediction-result.benign {
+            background: #f0fff4;
+            border-color: #c6f6d5;
+            color: #25855a;
+        }
+
+        .prediction-result h4 {
+            font-size: 1.3em;
+            margin-bottom: 10px;
+        }
+
+        .risk-score {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+
+        .risk-bar-container {
+            background: #e2e8f0;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .risk-bar {
+            height: 100%;
+            transition: width 1s ease, background-color 1s ease;
+            border-radius: 6px;
+        }
+
+        .risk-bar.low {
+            background: linear-gradient(90deg, #48bb78, #68d391);
+        }
+
+        .risk-bar.medium {
+            background: linear-gradient(90deg, #ed8936, #f6ad55);
+        }
+
+        .risk-bar.high {
+            background: linear-gradient(90deg, #e53e3e, #fc8181);
+        }
+
+        .disclaimer {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #f39c12;
+            margin-top: 20px;
+        }
+
+        .disclaimer strong {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #343a40;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            border-left: 4px solid;
+        }
+
+        .stat-card.malignant {
+            border-left-color: #e53e3e;
+        }
+
+        .stat-card.benign {
+            border-left-color: #48bb78;
+        }
+
+        .stat-card h4 {
+            color: #343a40;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-card.malignant .number {
+            color: #e53e3e;
+        }
+
+        .stat-card.benign .number {
+            color: #48bb78;
+        }
+
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .insight-card {
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .insight-card.blue { border-left-color: #4facfe; }
+        .insight-card.green { border-left-color: #48bb78; }
+        .insight-card.purple { border-left-color: #9f7aea; }
+        .insight-card.orange { border-left-color: #ed8936; }
+        .insight-card.red { border-left-color: #e53e3e; }
+        .insight-card.indigo { border-left-color: #667eea; }
+
+        .insight-card h4 {
+            margin-bottom: 15px;
+            color: #343a40;
+        }
+
+        .insight-card p {
+            color: #6c757d;
+            line-height: 1.6;
+        }
+
+        .about-content {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            line-height: 1.7;
+            color: #495057;
+        }
+
+        .about-content h4 {
+            color: #343a40;
+            margin: 25px 0 15px 0;
+        }
+
+        .about-content ul {
+            margin: 15px 0;
+            padding-left: 25px;
+        }
+
+        .about-content li {
+            margin-bottom: 8px;
+        }
+
+        .icon {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
+        }
+
+        .loading-placeholder {
+            text-align: center;
+            padding: 60px;
+            color: #6c757d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M9.5 2c-1.82 0-3.53.5-5 1.35C2.99 1.73 1.55 0 1.55 0s1.44 1.73 2.95 3.35C3.03 4.89 2.5 6.6 2.5 8.5c0 3.82 3.18 7 7 7s7-3.18 7-7c0-1.9-.53-3.61-1.45-5.15C16.56 1.73 18 0 18 0s-1.44 1.73-2.95 3.35C13.53 2.5 11.82 2 9.5 2z"/>
+                </svg>
+                Breast Cancer Predictor
+            </h1>
+            <p>Advanced diagnostic tool using machine learning to analyze breast tissue characteristics and provide risk assessment based on cellular features.</p>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showTab('predictor')">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12s4.48 10 10 10 10-4.48 10-10zm-10 1H8v-2h4V9l3 3-3 3v-2z"/>
+                </svg>
+                Predictor
+            </button>
+            <button class="nav-tab" onclick="showTab('analytics')">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/>
+                </svg>
+                Analytics
+            </button>
+            <button class="nav-tab" onclick="showTab('insights')">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6h-6z"/>
+                </svg>
+                Insights
+            </button>
+            <button class="nav-tab" onclick="showTab('about')">
+                <svg class="icon" viewBox="0 0 24 24">
+                    <path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.89 2 2 2h12c1.11 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11z"/>
+                </svg>
+                About
+            </button>
+        </div>
+
+        <!-- Tab Contents -->
+        <div id="predictor" class="tab-content active">
+            <div class="grid">
+                <div class="input-section">
+                    <h3>Cell Nucleus Features</h3>
+                    <form id="predictionForm">
+                        <div class="form-group">
+                            <label for="radius_mean">Radius Mean (6-28)</label>
+                            <input type="number" id="radius_mean" min="6" max="28" step="0.01" value="14.13" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="texture_mean">Texture Mean (9-40)</label>
+                            <input type="number" id="texture_mean" min="9" max="40" step="0.01" value="19.29" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="perimeter_mean">Perimeter Mean (40-190)</label>
+                            <input type="number" id="perimeter_mean" min="40" max="190" step="0.1" value="91.97" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="area_mean">Area Mean (140-2500)</label>
+                            <input type="number" id="area_mean" min="140" max="2500" step="1" value="654.89" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="smoothness_mean">Smoothness Mean (0.05-0.17)</label>
+                            <input type="number" id="smoothness_mean" min="0.05" max="0.17" step="0.001" value="0.096" required>
+                        </div>
+                        <button type="submit" class="predict-btn">Analyze Sample</button>
+                    </form>
+                </div>
+
+                <div class="results-section">
+                    <h3>Analysis Results</h3>
+                    <div id="results" class="loading-placeholder">
+                        <svg class="icon" style="width: 48px; height: 48px; opacity: 0.5;" viewBox="0 0 24 24">
+                            <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12s4.48 10 10 10 10-4.48 10-10zm-10 1H8v-2h4V9l3 3-3 3v-2z"/>
+                        </svg>
+                        <p>Enter cell nucleus measurements and click "Analyze Sample" to see results</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="analytics" class="tab-content">
+            <div class="chart-container">
+                <h3>Dataset Overview</h3>
+                <div class="grid">
+                    <div>
+                        <canvas id="diagnosisChart" width="400" height="300"></canvas>
+                    </div>
+                    <div class="stats-grid" style="grid-template-columns: 1fr;">
+                        <div class="stat-card malignant">
+                            <h4>Malignant Cases</h4>
+                            <div class="number">212</div>
+                            <p>37.3% of total cases</p>
+                        </div>
+                        <div class="stat-card benign">
+                            <h4>Benign Cases</h4>
+                            <div class="number">357</div>
+                            <p>62.7% of total cases</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>Feature Comparison: Malignant vs Benign</h3>
+                <canvas id="featureChart" width="800" height="400"></canvas>
+            </div>
+        </div>
+
+        <div id="insights" class="tab-content">
+            <h3 style="margin-bottom: 30px; text-align: center; color: #343a40;">Key Insights from Data Analysis</h3>
+            <div class="insights-grid">
+                <div class="insight-card blue">
+                    <h4>Size Matters</h4>
+                    <p>Malignant tumors show significantly larger radius (17.5 vs 12.1), perimeter (115 vs 78), and area (978 vs 463) compared to benign tumors.</p>
+                </div>
+                <div class="insight-card green">
+                    <h4>Texture Analysis</h4>
+                    <p>Texture variation is a strong indicator, with malignant cells showing higher texture values (21.6) compared to benign cells (17.9).</p>
+                </div>
+                <div class="insight-card purple">
+                    <h4>Dataset Quality</h4>
+                    <p>The Wisconsin Breast Cancer dataset contains 569 samples with 30 features, providing robust data for machine learning analysis.</p>
+                </div>
+                <div class="insight-card orange">
+                    <h4>Predictive Features</h4>
+                    <p>The most predictive features are radius, area, perimeter, and texture. These geometric properties strongly correlate with malignancy.</p>
+                </div>
+                <div class="insight-card red">
+                    <h4>Clinical Relevance</h4>
+                    <p>Early detection through quantitative analysis of cell nucleus features can significantly improve treatment outcomes and survival rates.</p>
+                </div>
+                <div class="insight-card indigo">
+                    <h4>Model Performance</h4>
+                    <p>Machine learning models on this dataset typically achieve 95%+ accuracy, making it excellent for automated diagnostic assistance.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="about" class="tab-content">
+            <div class="about-content">
+                <h3 style="margin-bottom: 20px;">About This Tool</h3>
+                <p>The Breast Cancer Predictor is an educational demonstration tool built using the famous Wisconsin Breast Cancer Diagnostic Dataset. This tool analyzes quantitative features of cell nuclei present in breast tissue samples to predict whether a tumor is malignant or benign.</p>
+                
+                <h4>How It Works</h4>
+                <ul>
+                    <li>Input cell nucleus measurements (radius, texture, perimeter, area, smoothness)</li>
+                    <li>The algorithm compares values against statistical thresholds from the dataset</li>
+                    <li>Risk factors are weighted and combined to generate a probability score</li>
+                    <li>Final prediction is made based on the calculated risk percentage</li>
+                </ul>
+                
+                <h4>Dataset Information</h4>
+                <ul>
+                    <li>569 total samples (212 malignant, 357 benign)</li>
+                    <li>30 features computed from digitized images of cell nuclei</li>
+                    <li>Created by Dr. William H. Wolberg, University of Wisconsin</li>
+                    <li>Widely used benchmark dataset in machine learning</li>
+                </ul>
+                
+                <div class="disclaimer">
+                    <strong>⚠️ Important Disclaimer</strong>
+                    This tool is for educational and demonstration purposes only. It should never be used for actual medical diagnosis or treatment decisions. Always consult qualified healthcare professionals for medical advice, diagnosis, and treatment.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showTab(tabId) {
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            const navTabs = document.querySelectorAll('.nav-tab');
+            navTabs.forEach(tab => tab.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            
+            event.target.classList.add('active');
+
+            if (tabId === 'analytics') {
+                setTimeout(() => {
+                    initCharts();
+                }, 100);
+            }
+        }
+
+        function calculatePrediction(values) {
+            let riskScore = 0;
+            let riskFactors = 0;
+
+
+            if (values.radius_mean > 15) {
+                riskFactors++;
+                riskScore += Math.min((values.radius_mean - 15) / 10 * 25, 25);
+            }
+
+            if (values.texture_mean > 20) {
+                riskFactors++;
+                riskScore += Math.min((values.texture_mean - 20) / 15 * 20, 20);
+            }
+
+            if (values.perimeter_mean > 100) {
+                riskFactors++;
+                riskScore += Math.min((values.perimeter_mean - 100) / 50 * 20, 20);
+            }
+
+            if (values.area_mean > 700) {
+                riskFactors++;
+                riskScore += Math.min((values.area_mean - 700) / 500 * 25, 25);
+            }
+
+            if (values.smoothness_mean > 0.10) {
+                riskFactors++;
+                riskScore += Math.min((values.smoothness_mean - 0.10) / 0.05 * 10, 10);
+            }
+
+            riskScore = Math.max(5, Math.min(95, riskScore));
+            
+            const prediction = riskScore > 50 ? 'Malignant' : 'Benign';
+            
+            return {
+                prediction,
+                riskScore: Math.round(riskScore * 10) / 10,
+                riskFactors
+            };
+        }
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const values = {
+                radius_mean: parseFloat(document.getElementById('radius_mean').value),
+                texture_mean: parseFloat(document.getElementById('texture_mean').value),
+                perimeter_mean: parseFloat(document.getElementById('perimeter_mean').value),
+                area_mean: parseFloat(document.getElementById('area_mean').value),
+                smoothness_mean: parseFloat(document.getElementById('smoothness_mean').value)
+            };
+
+            const result = calculatePrediction(values);
+            displayResults(result);
+        });
+
+        function displayResults(result) {
+            const resultsDiv = document.getElementById('results');
+            const predictionClass = result.prediction.toLowerCase();
+            const riskClass = result.riskScore > 70 ? 'high' : result.riskScore > 40 ? 'medium' : 'low';
+
+            resultsDiv.innerHTML = `
+                <div class="prediction-result ${predictionClass}">
+                    <h4>Prediction: ${result.prediction}</h4>
+                    <div class="risk-score">Risk Score: ${result.riskScore}%</div>
+                    <div class="risk-bar-container">
+                        <div class="risk-bar ${riskClass}" style="width: ${result.riskScore}%"></div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.8em; color: #666; margin-top: 5px;">
+                        <span>Low Risk</span>
+                        <span>High Risk</span>
+                    </div>
+                </div>
+                <div class="disclaimer">
+                    <strong>Important:</strong> This is a demonstration tool for educational purposes. Always consult healthcare professionals for medical diagnosis and treatment decisions.
+                </div>
+            `;
+        }
+
+        let diagnosisChart = null;
+        let featureChart = null;
+
+        function initCharts() {
+            if (diagnosisChart || featureChart) return;
+
+            const diagnosisCtx = document.getElementById('diagnosisChart').getContext('2d');
+            diagnosisChart = new Chart(diagnosisCtx, {
+                type: 'pie',
+                data: {
+                    labels: ['Malignant', 'Benign'],
+                    datasets: [{
+                        data: [212, 357],
+                        backgroundColor: ['#ef4444', '#22c55e'],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                    return `${context.label}: ${context.parsed} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            const featureCtx = document.getElementById('featureChart').getContext('2d');
+            featureChart = new Chart(featureCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Radius', 'Texture', 'Perimeter', 'Area', 'Smoothness'],
+                    datasets: [
+                        {
+                            label: 'Malignant (Average)',
+                            data: [17.46, 21.60, 115.36, 978.38, 0.1028],
+                            backgroundColor: '#ef4444',
+                            borderColor: '#dc2626',
+                            borderWidth: 1
+                        },
+                        {
+                            label: 'Benign (Average)',
+                            data: [12.15, 17.91, 78.08, 462.79, 0.0925],
+                            backgroundColor: '#22c55e',
+                            borderColor: '#16a34a',
+                            borderWidth: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Average Values'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Features'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        window.addEventListener('load', function() {
+            const defaultValues = {
+                radius_mean: 14.13,
+                texture_mean: 19.29,
+                perimeter_mean: 91.97,
+                area_mean: 654.89,
+                smoothness_mean: 0.096
+            };
+            
+            const result = calculatePrediction(defaultValues);
+            displayResults(result);
+        });
+    </script>
+</body>
+</html>
